@@ -1,0 +1,1620 @@
+# DFIR: Digital Forensics & Incident Response
+## Zero to Hero — Complete Deep Dive
+
+---
+
+> **"The goal of incident response is not just to contain and eradicate threats — it is to understand them so deeply that you can prevent recurrence and attribute with confidence."**
+
+---
+
+## Table of Contents
+
+1. [Introduction & Overview](#1-introduction--overview)
+2. [Core Concepts & Terminology](#2-core-concepts--terminology)
+3. [The Incident Response Lifecycle](#3-the-incident-response-lifecycle)
+4. [Digital Forensics Fundamentals](#4-digital-forensics-fundamentals)
+5. [Evidence Acquisition & Chain of Custody](#5-evidence-acquisition--chain-of-custody)
+6. [Memory Forensics (RAM Analysis)](#6-memory-forensics-ram-analysis)
+7. [Disk & File System Forensics](#7-disk--file-system-forensics)
+8. [Windows Forensics](#8-windows-forensics)
+9. [Linux Forensics](#9-linux-forensics)
+10. [Network Forensics](#10-network-forensics)
+11. [Log Analysis & SIEM](#11-log-analysis--siem)
+12. [Malware Analysis Fundamentals](#12-malware-analysis-fundamentals)
+13. [Threat Intelligence & Attribution](#13-threat-intelligence--attribution)
+14. [Cloud Forensics](#14-cloud-forensics)
+15. [Threat Hunting](#15-threat-hunting)
+16. [DFIR Toolbox](#16-dfir-toolbox)
+17. [Reporting & Documentation](#17-reporting--documentation)
+18. [Legal & Regulatory Considerations](#18-legal--regulatory-considerations)
+19. [Career Path & Certifications](#19-career-path--certifications)
+20. [Labs, CTFs & Practice Resources](#20-labs-ctfs--practice-resources)
+
+---
+
+## 1. Introduction & Overview
+
+### What is DFIR?
+
+**Digital Forensics and Incident Response (DFIR)** is a specialized cybersecurity discipline that combines two closely related fields:
+
+- **Digital Forensics (DF):** The scientific process of identifying, preserving, analyzing, and presenting digital evidence in a legally defensible manner. Originally rooted in law enforcement, it has expanded into corporate and military domains.
+- **Incident Response (IR):** The structured methodology for detecting, containing, eradicating, and recovering from cybersecurity incidents — and learning from them.
+
+Together, DFIR practitioners serve as the "cyber crime scene investigators." When a breach occurs, they answer the critical questions: **What happened? When? How? Who? And what was the impact?**
+
+### Why DFIR Matters
+
+- The average dwell time of an attacker in a network (before detection) was **204 days** in recent years.
+- Cost of a data breach averages over **$4 million USD** globally.
+- Regulatory frameworks (GDPR, HIPAA, PCI-DSS) mandate breach notification and forensic investigation.
+- Nation-state threat actors, ransomware gangs, and insider threats are escalating in sophistication.
+- Organizations that invest in DFIR capabilities recover **faster, cheaper, and with greater confidence**.
+
+### The DFIR Mindset
+
+A great DFIR analyst thinks like:
+- A **scientist** — evidence-driven, methodical, and objective
+- A **detective** — asking "why" and following the chain of indicators
+- An **engineer** — understanding systems deeply enough to know what is "normal"
+- A **lawyer** — maintaining chain of custody and defensible documentation
+
+---
+
+## 2. Core Concepts & Terminology
+
+### Fundamental Concepts
+
+| Term | Definition |
+|------|-----------|
+| **IOC (Indicator of Compromise)** | Forensic artifacts (IPs, hashes, domains, registry keys) that indicate a system may have been compromised |
+| **IOA (Indicator of Attack)** | Behavioral signals indicating an attack is in progress (TTPs), not just artifacts |
+| **TTP (Tactics, Techniques, Procedures)** | The behavioral patterns and methods attackers use, as defined in MITRE ATT&CK |
+| **Threat Actor** | A person, group, or entity responsible for malicious activity |
+| **APT (Advanced Persistent Threat)** | A sophisticated, long-term targeted attack, often nation-state sponsored |
+| **Kill Chain** | Lockheed Martin's model of the stages of a cyberattack |
+| **Dwell Time** | Time between initial compromise and detection |
+| **Lateral Movement** | Techniques attackers use to move through a network after initial access |
+| **Persistence** | Mechanisms used to maintain access across reboots and credential changes |
+| **Exfiltration** | Unauthorized transfer of data out of the target environment |
+| **C2 / C&C** | Command and Control — infrastructure attackers use to remotely control malware |
+| **Pivot** | Moving from one compromised system to attack another |
+| **Living off the Land (LotL)** | Using legitimate built-in tools (PowerShell, WMI, certutil) to avoid detection |
+
+### Evidence Types
+
+| Type | Description | Examples |
+|------|-------------|----------|
+| **Volatile** | Lost when power is removed | RAM, running processes, network connections, clipboard |
+| **Non-Volatile** | Persists after power-off | Hard drives, USB devices, NVMe, logs |
+| **Network** | Captured in transit | PCAP, NetFlow, DNS logs |
+| **Log-based** | Generated by systems and applications | EVTX, syslog, IIS/Apache logs |
+| **Cloud** | In cloud platforms | CloudTrail, Azure Activity Log, GCP Audit Log |
+
+### The Order of Volatility (RFC 3227)
+
+Evidence should be collected from most to least volatile:
+
+1. CPU registers and cache
+2. RAM and kernel structures
+3. Network state (connections, ARP cache)
+4. Running processes
+5. Disk / filesystem
+6. Remote logging and monitoring data
+7. Physical media and backups
+
+---
+
+## 3. The Incident Response Lifecycle
+
+### NIST SP 800-61 Framework
+
+The gold standard for IR is NIST Special Publication 800-61 (Computer Security Incident Handling Guide), which defines four phases:
+
+```
+┌─────────────────────────────────────────────────────┐
+│                                                     │
+│  PREPARATION → DETECTION & ANALYSIS →               │
+│  CONTAINMENT, ERADICATION & RECOVERY → POST-INCIDENT│
+│                         ↑___________________________|
+│                              (Lessons Learned Loop) │
+└─────────────────────────────────────────────────────┘
+```
+
+### Phase 1: Preparation
+
+**Goal:** Establish capabilities before an incident occurs.
+
+Key activities:
+- Develop and maintain an **Incident Response Plan (IRP)**
+- Define roles and responsibilities (CISO, IR Lead, Legal, PR, HR)
+- Build and maintain an **IR toolkit** (forensic workstation, write blockers, bootable forensic USBs)
+- Deploy **SIEM, EDR, NDR, and logging infrastructure**
+- Conduct tabletop exercises and red/blue team drills
+- Establish relationships with external IR retainers (e.g., CrowdStrike, Mandiant)
+- Define **escalation criteria** (what triggers an incident vs. event)
+- Establish **jump bags** — pre-staged forensic kits for rapid deployment
+- Create communication trees and legal/regulatory notification thresholds
+
+**IR Plan Components:**
+- Scope and purpose
+- Incident classification matrix (P1-P4 severity levels)
+- Contact list (internal, law enforcement, legal, insurance)
+- Evidence handling procedures
+- Communication templates
+- Recovery playbooks per incident type
+
+### Phase 2: Detection & Analysis
+
+**Goal:** Identify and validate that an incident has occurred.
+
+**Detection Sources:**
+- SIEM alerts (rule-based and ML-based anomalies)
+- EDR telemetry (endpoint detection and response)
+- IDS/IPS signatures
+- Threat intelligence feeds
+- User reports ("I got a strange email / my computer is slow")
+- Third-party notification (FBI, CISA, vendor threat intel)
+- Dark web monitoring
+
+**Triage Process:**
+1. Receive alert or report
+2. Validate — is this a true positive or false positive?
+3. Scope — how many systems are affected?
+4. Classify — what type of incident? (malware, data breach, insider threat, DDoS)
+5. Severity — assign priority level
+6. Notify — escalate per the IRP
+
+**Key Analysis Questions:**
+- What is the initial access vector?
+- Which accounts and systems are compromised?
+- Is the attacker still active?
+- What data may have been accessed or exfiltrated?
+- Are there signs of persistence?
+
+### Phase 3: Containment, Eradication & Recovery
+
+**Containment (Short-term):**
+- Isolate affected systems from the network (network segmentation, VLAN changes, firewall rules)
+- Disable compromised user accounts
+- Block known-bad IPs/domains at the perimeter
+- Preserve evidence BEFORE containment actions when possible
+
+**Containment (Long-term):**
+- Rebuild or reimage compromised systems
+- Change all potentially compromised credentials
+- Patch exploited vulnerabilities
+- Deploy additional monitoring
+
+**Eradication:**
+- Remove malware, persistence mechanisms, and attacker tools
+- Close all backdoors and C2 channels
+- Remediate exploited vulnerabilities
+- Verify clean state through forensic validation
+
+**Recovery:**
+- Restore systems from clean backups
+- Validate restored systems are not re-infected
+- Monitor closely post-recovery (heightened alert state)
+- Gradually return to normal operations with enhanced monitoring
+
+### Phase 4: Post-Incident Activity (Lessons Learned)
+
+- Conduct a **post-incident review (PIR)** within 2 weeks
+- Document timeline of events (attack and response)
+- Identify detection gaps: why wasn't this caught sooner?
+- Identify response gaps: what slowed us down?
+- Update IR plan, playbooks, and detection rules
+- Share (sanitized) findings with industry via ISACs
+- Produce final incident report for leadership/board
+
+---
+
+## 4. Digital Forensics Fundamentals
+
+### Core Principles
+
+**1. Locard's Exchange Principle (adapted to digital)**
+Every interaction leaves a trace. An attacker accessing a system leaves artifacts: log entries, prefetch files, registry modifications, network connections, etc.
+
+**2. Evidence Integrity**
+Digital evidence must be preserved in an unaltered state. Any modification — even mounting a drive to read it — can invalidate evidence. Use **write blockers** and verify integrity with **cryptographic hashes (MD5, SHA-1, SHA-256)**.
+
+**3. Reproducibility**
+Forensic findings must be reproducible. Another examiner with the same evidence and methodology should reach the same conclusions.
+
+**4. Documentation**
+Every action taken, every tool used, every finding observed must be documented contemporaneously. Notes cannot be reconstructed accurately from memory after the fact.
+
+### The Forensic Process
+
+```
+Identification → Preservation → Collection → Examination → Analysis → Presentation
+```
+
+**Identification:** What evidence exists? Where is it located? What is its scope?
+
+**Preservation:** Prevent alteration. Write-protect drives. Image before examining.
+
+**Collection:** Acquire forensic copies (bit-for-bit images). Document all collection actions.
+
+**Examination:** Extract relevant data from the collected evidence using forensic tools.
+
+**Analysis:** Interpret the data. Reconstruct events. Identify artifacts. Draw conclusions.
+
+**Presentation:** Produce a clear, accurate, and defensible report of findings.
+
+### Hash Verification
+
+Hashing is the foundation of evidence integrity. A cryptographic hash is a fingerprint of the data:
+
+```bash
+# Generate hashes
+md5sum evidence.dd
+sha256sum evidence.dd
+
+# In FTK Imager / Autopsy — hash verification is automatic
+# Always record both the acquisition hash and verification hash
+```
+
+If `acquisition hash == verification hash`, the evidence is intact. Any mismatch means the evidence has been modified.
+
+---
+
+## 5. Evidence Acquisition & Chain of Custody
+
+### Chain of Custody (CoC)
+
+Chain of custody documents the complete life of a piece of evidence:
+- Who collected it, when, and where
+- How it was packaged and stored
+- Every person who accessed it, and when
+- Current location
+
+A **break in chain of custody** can make evidence inadmissible in court and undermine the entire investigation.
+
+### Forensic Imaging
+
+A **forensic image** is a bit-for-bit copy of a storage device, including deleted files, slack space, and unallocated space.
+
+**Image Formats:**
+
+| Format | Description | Tool |
+|--------|-------------|------|
+| **RAW/DD** | Straight bit-for-bit copy, no metadata | `dd`, `dc3dd`, `dcfldd` |
+| **E01 (EnCase)** | Compressed with metadata and hash | FTK Imager, EnCase |
+| **AFF4** | Advanced Forensic Format, open standard | `aff4` tools |
+| **VMDK/VHD** | Virtual machine disk format | Various |
+
+**Write Blockers:**
+Hardware write blockers are critical. They physically prevent any write operations to the source device during imaging.
+- **Hardware:** Tableau (industry standard), WiebeTech
+- **Software:** `hdparm -r1` (Linux), write-protect tools (Windows)
+
+**Imaging with `dd`:**
+```bash
+# Basic imaging
+dd if=/dev/sdb of=/mnt/evidence/disk.dd bs=4096 conv=noerror,sync status=progress
+
+# With hashing (dcfldd)
+dcfldd if=/dev/sdb of=/mnt/evidence/disk.dd hash=sha256 hashlog=/mnt/evidence/disk.sha256
+
+# Verify
+sha256sum /mnt/evidence/disk.dd
+```
+
+**Imaging with FTK Imager (Windows GUI):**
+1. File → Create Disk Image
+2. Select source type (Physical Drive, Logical Drive, Image File)
+3. Choose destination format (E01 recommended)
+4. Fill in case metadata
+5. Verify hash on completion
+
+### Live vs. Dead Acquisition
+
+| Type | Pros | Cons |
+|------|------|------|
+| **Dead (powered off)** | No contamination, deterministic | Loses volatile data (RAM, network state) |
+| **Live (powered on)** | Captures volatile data | Risk of contaminating evidence, attacker may detect |
+
+**General rule:** If the system is on and the incident is active — capture RAM first, then image the disk. If the system is off — image the disk as-is.
+
+### RAM Acquisition
+
+```bash
+# Linux - LiME (Linux Memory Extractor)
+insmod lime-4.15.0-54-generic.ko "path=/mnt/usb/ram.lime format=lime"
+
+# Windows - WinPmem
+winpmem_mini_x64.exe ram.aff4
+
+# Windows - DumpIt
+DumpIt.exe /output C:\evidence\memdump.raw
+
+# macOS - osxpmem
+osxpmem.app/osxpmem -o memory.aff4
+```
+
+---
+
+## 6. Memory Forensics (RAM Analysis)
+
+### Why RAM Analysis?
+
+RAM contains what is happening **right now**:
+- Running processes (including those hiding from the filesystem)
+- Decrypted malware (ransomware decrypts itself in memory)
+- Network connections
+- User credentials (LSASS process stores password hashes and plaintext creds in some configs)
+- Clipboard contents
+- Browser history and session tokens
+- Encryption keys
+- Injected shellcode
+
+### Volatility Framework
+
+**Volatility** is the de-facto standard for memory forensics. It supports Windows, Linux, and macOS memory images.
+
+**Setup:**
+```bash
+# Volatility 3 (Python 3, no profile needed)
+pip install volatility3
+vol -f memory.raw windows.info
+
+# Volatility 2 (Python 2, requires profile)
+python vol.py -f memory.raw --profile=Win10x64_19041 imageinfo
+```
+
+### Essential Volatility Plugins
+
+**System Information:**
+```bash
+# Volatility 3 syntax
+vol -f memory.raw windows.info            # Basic OS info
+vol -f memory.raw windows.envars          # Environment variables
+vol -f memory.raw windows.registry.hivelist  # Registry hives in memory
+```
+
+**Process Analysis:**
+```bash
+vol -f memory.raw windows.pslist          # List running processes
+vol -f memory.raw windows.pstree          # Process tree (parent-child)
+vol -f memory.raw windows.psscan          # Scan for EPROCESS structures (finds hidden processes)
+vol -f memory.raw windows.cmdline         # Command line arguments
+vol -f memory.raw windows.dlllist         # Loaded DLLs per process
+vol -f memory.raw windows.handles         # Open handles per process
+```
+
+**Network Analysis:**
+```bash
+vol -f memory.raw windows.netstat         # Active network connections
+vol -f memory.raw windows.netscan         # Scan for network artifacts
+```
+
+**Code Injection Detection:**
+```bash
+vol -f memory.raw windows.malfind         # Find injected code (suspicious memory regions)
+vol -f memory.raw windows.hollowfind      # Detect process hollowing
+vol -f memory.raw windows.driverirp       # Suspicious driver IRP hooks
+```
+
+**Credentials:**
+```bash
+vol -f memory.raw windows.lsadump         # Dump LSA secrets
+vol -f memory.raw windows.hashdump        # Extract NTLM hashes
+vol -f memory.raw windows.cachedump       # Cached domain credentials
+```
+
+**Artifact Extraction:**
+```bash
+vol -f memory.raw windows.filescan        # Files cached in memory
+vol -f memory.raw -o /output windows.dumpfiles --pid 1234  # Dump a process
+vol -f memory.raw windows.clipboard       # Clipboard contents
+vol -f memory.raw windows.screenshot      # Desktop screenshot from memory
+```
+
+### Memory Analysis Methodology
+
+1. **Identify the OS and version** (imageinfo or windows.info)
+2. **List all processes** — compare pslist vs psscan (discrepancies = hidden processes)
+3. **Build the process tree** — identify orphaned processes or unusual parent-child relationships
+4. **Examine suspicious processes** — check command line args, DLLs, handles
+5. **Inspect network connections** — identify C2 communication
+6. **Run malfind** — identify code injection, shellcode, and hollowed processes
+7. **Dump suspicious processes** for static and dynamic malware analysis
+8. **Extract credentials** if authorized
+
+### Red Flags in Memory Analysis
+
+- Process with a misspelled legitimate name (svchost.exe vs svch0st.exe)
+- Process with no parent (or wrong parent) — e.g., `cmd.exe` spawned by `Word.exe`
+- `svchost.exe` running outside of `C:\Windows\System32`
+- Processes with executable memory regions flagged by malfind
+- Network connections from unexpected processes (e.g., `notepad.exe` connecting to an IP)
+- Processes with injected DLLs not found on disk
+
+---
+
+## 7. Disk & File System Forensics
+
+### File System Concepts
+
+**Master Boot Record (MBR):** First 512 bytes of a disk. Contains bootloader and partition table. Targeted by bootkits.
+
+**GUID Partition Table (GPT):** Modern replacement for MBR. Supports disks >2TB.
+
+**File System Types:**
+
+| OS | Default FS | Key Features |
+|----|-----------|-------------|
+| Windows | NTFS | Journaling, MFT, ADS, VSS |
+| Windows (legacy) | FAT32, exFAT | Simple, no journaling |
+| Linux | ext4 | Journaling, inodes, extended attributes |
+| Linux (enterprise) | XFS, Btrfs | Advanced journaling, snapshots |
+| macOS | APFS | Copy-on-write, encryption, snapshots |
+| macOS (legacy) | HFS+ | Extended attributes, resource forks |
+
+### NTFS — The Windows Forensic Goldmine
+
+**Master File Table (MFT):**
+The MFT is the heart of NTFS. Every file and directory has an entry. Even after deletion, MFT entries may remain.
+
+Key MFT timestamps (MACB):
+- **M** — Modified (last content change)
+- **A** — Accessed (last read)
+- **C** — Changed ($MFT entry changed)
+- **B** — Birth (file creation time)
+
+**Timestomping:** Attackers modify MACB timestamps to hide their activity. Forensic tools compare `$STANDARD_INFORMATION` timestamps with `$FILE_NAME` timestamps — they should match; discrepancies indicate tampering.
+
+**Alternate Data Streams (ADS):**
+NTFS allows files to contain multiple data streams. Malware hides code in ADS to evade simple directory listings.
+
+```bash
+# List ADS (Windows)
+dir /r suspicious_file.txt
+streams.exe -s C:\temp\
+
+# View ADS content
+more < suspicious_file.txt:hidden_stream
+notepad suspicious_file.txt:hidden_stream
+```
+
+**$LogFile and $UsnJrnl:**
+NTFS journals all filesystem changes. These journals can reveal file creation, deletion, and renaming even after the fact.
+
+```bash
+# Parse USN Journal
+fsutil usn readjournal C: csv > usn_journal.csv
+# Or with MFTECmd: MFTECmd.exe -f '$J' --csv output/
+```
+
+### Key Forensic Artifacts (Windows)
+
+**Recycle Bin:**
+`C:\$Recycle.Bin\<SID>\` — Contains deleted files and `$I` metadata files with original path and deletion time.
+
+**Prefetch:**
+`C:\Windows\Prefetch\` — `.pf` files record application execution (executable name, run count, last run time, files accessed). Goldmine for execution evidence.
+
+```bash
+PECmd.exe -d C:\Windows\Prefetch --csv output/
+```
+
+**Shellbags:**
+Registry keys tracking folder navigation (even to network shares and removable media). Reveal what directories a user browsed.
+
+```bash
+# HKCU\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\BagMRU
+ShellBagsExplorer.exe
+```
+
+**LNK Files (Shortcuts):**
+Auto-created when files are opened. Contain original file path, timestamps, volume information, and MAC address of the source system.
+
+```bash
+LECmd.exe -d "C:\Users\user\AppData\Roaming\Microsoft\Windows\Recent" --csv output/
+```
+
+**Jumplists:**
+Recent files and tasks per application. Located in `AppData\Roaming\Microsoft\Windows\Recent\AutomaticDestinations\`
+
+**SRUM (System Resource Usage Monitor):**
+`C:\Windows\System32\sru\SRUDB.dat` — Tracks network usage, app execution, and energy consumption per application and user. Survives reimaging if the drive is imaged.
+
+**Amcache / Shimcache:**
+- **Amcache.hve** — Records executed programs with SHA1 hashes. Located in `C:\Windows\AppCompat\Programs\`
+- **Shimcache (AppCompatCache)** — Registry-based execution history `HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\AppCompatCache`
+
+```bash
+AppCompatCacheParser.exe -f SYSTEM --csv output/
+AmcacheParser.exe -f Amcache.hve --csv output/
+```
+
+**UserAssist:**
+Registry key `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\UserAssist` — ROT13-encoded list of executed GUI applications with run counts and timestamps.
+
+**BAM/DAM (Background Activity Moderator):**
+`HKLM\SYSTEM\CurrentControlSet\Services\bam\State\UserSettings\<SID>` — Records last execution time of programs. Works even for programs no longer present.
+
+### Deleted File Recovery
+
+When a file is deleted in most filesystems, only the directory entry and allocation metadata are removed — the data remains until overwritten.
+
+**Carving:** Recovering files based on known headers/footers (magic bytes) without relying on filesystem metadata.
+
+```bash
+# Autopsy (GUI) — File Recovery module
+# PhotoRec (CLI)
+photorec /log /d /output /cmd disk.dd
+
+# Foremost
+foremost -i disk.dd -o output/ -t jpg,pdf,doc
+
+# Scalpel
+scalpel disk.dd -o output/
+```
+
+---
+
+## 8. Windows Forensics
+
+### Windows Event Logs
+
+The Windows Event Log system (`.evtx` files) is one of the most valuable sources of forensic evidence. Located in `C:\Windows\System32\winevt\Logs\`.
+
+**Critical Event IDs:**
+
+| Category | Event ID | Description |
+|----------|----------|-------------|
+| **Logon/Logoff** | 4624 | Successful logon |
+| | 4625 | Failed logon |
+| | 4634/4647 | Logoff |
+| | 4648 | Logon with explicit credentials (runas) |
+| | 4672 | Special privileges assigned (admin logon) |
+| **Account Management** | 4720 | User account created |
+| | 4722 | User account enabled |
+| | 4723 | Password change attempt |
+| | 4728 | Member added to security-enabled global group |
+| | 4732 | Member added to local group |
+| | 4756 | Member added to universal group |
+| **Process** | 4688 | New process created (with command line if auditing enabled) |
+| | 4689 | Process exited |
+| **Object Access** | 4663 | Attempt to access object |
+| | 4670 | Permissions on object changed |
+| **Policy Changes** | 4719 | System audit policy changed |
+| | 4907 | Auditing settings changed |
+| **System** | 4616 | System time changed |
+| | 4697 | Service installed |
+| | 7045 | New service installed (System log) |
+| **PowerShell** | 4103 | Module logging |
+| | 4104 | Script block logging |
+| **Scheduled Tasks** | 4698 | Scheduled task created |
+| | 4702 | Scheduled task updated |
+| **RDP** | 4778 | Session reconnected |
+| | 4779 | Session disconnected |
+| | 1149 | Remote Desktop Services: User auth succeeded |
+| **Network Shares** | 5140 | Network share accessed |
+| | 5145 | Network share file access check |
+| **Kerberos** | 4768 | Kerberos TGT request |
+| | 4769 | Kerberos service ticket request |
+| | 4771 | Kerberos pre-auth failed |
+
+**Logon Types:**
+
+| Type | Name | Description |
+|------|------|-------------|
+| 2 | Interactive | Local keyboard/console logon |
+| 3 | Network | SMB, mapped drive |
+| 4 | Batch | Scheduled tasks |
+| 5 | Service | Service account logon |
+| 7 | Unlock | Workstation unlock |
+| 8 | NetworkCleartext | IIS basic auth, PowerShell remoting |
+| 9 | NewCredentials | runas /netonly |
+| 10 | RemoteInteractive | RDP/Terminal Services |
+| 11 | CachedInteractive | Cached credentials (offline logon) |
+
+### Windows Registry Forensics
+
+The Registry is a critical forensic artifact containing system configuration, user activity, and persistence mechanisms.
+
+**Hive Files:**
+
+| Hive | Location | Contains |
+|------|----------|---------|
+| SYSTEM | `C:\Windows\System32\config\SYSTEM` | Hardware, services, networking |
+| SOFTWARE | `C:\Windows\System32\config\SOFTWARE` | Installed software, settings |
+| SAM | `C:\Windows\System32\config\SAM` | Local user accounts and hashes |
+| SECURITY | `C:\Windows\System32\config\SECURITY` | LSA secrets, cached credentials |
+| NTUSER.DAT | `C:\Users\<username>\NTUSER.DAT` | Per-user settings |
+| UsrClass.dat | `C:\Users\<username>\AppData\Local\Microsoft\Windows\UsrClass.dat` | Shellbags, COM |
+
+**Key Persistence Locations:**
+```
+HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce
+HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce
+HKLM\SYSTEM\CurrentControlSet\Services
+HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon (Userinit, Shell)
+HKCU\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows\Load
+```
+
+### PowerShell Forensics
+
+PowerShell is the attacker's favorite living-off-the-land tool. Key artifacts:
+
+**PowerShell History:**
+```
+C:\Users\<user>\AppData\Roaming\Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt
+```
+
+**Script Block Logging:** (Event ID 4104)
+Captures all executed PowerShell code, including obfuscated scripts that are deobfuscated at runtime.
+
+Enable via Group Policy:
+```
+Computer Config → Administrative Templates → Windows Components → Windows PowerShell
+→ Turn on PowerShell Script Block Logging = Enabled
+```
+
+**Transcript Logging:** Saves full PowerShell sessions to text files.
+
+**Common Malicious PowerShell Patterns:**
+- `-EncodedCommand` — Base64 encoded command
+- `IEX` / `Invoke-Expression` — Execute string as code
+- `Invoke-WebRequest` / `(New-Object Net.WebClient).DownloadString()` — Download from web
+- `-ExecutionPolicy Bypass` — Bypass script restrictions
+- `Add-MpPreference -ExclusionPath` — Disable Windows Defender for a path
+
+### WMI Forensics
+
+Windows Management Instrumentation (WMI) is a powerful and often-abused persistence mechanism.
+
+**WMI Event Subscriptions (Fileless Persistence):**
+WMI subscriptions execute code when specific events occur (system startup, user logon, etc.) without dropping files on disk.
+
+```bash
+# Query WMI subscriptions
+wmic /namespace:\\root\subscription path __EventFilter get *
+wmic /namespace:\\root\subscription path __EventConsumer get *
+wmic /namespace:\\root\subscription path __FilterToConsumerBinding get *
+
+# WMI database file
+C:\Windows\System32\wbem\Repository\
+```
+
+**Event IDs for WMI:**
+- 5857 — WMI activity (provider loaded)
+- 5858 — WMI query error
+- 5860/5861 — WMI event subscription created
+
+---
+
+## 9. Linux Forensics
+
+### Key Linux Artifacts
+
+**System Logs:**
+```
+/var/log/auth.log       # Authentication, sudo, SSH (Debian/Ubuntu)
+/var/log/secure         # Authentication (RHEL/CentOS)
+/var/log/syslog         # General system messages
+/var/log/messages       # General system messages (RHEL)
+/var/log/kern.log       # Kernel messages
+/var/log/wtmp           # Login/logout history (binary — use `last`)
+/var/log/btmp           # Failed logins (binary — use `lastb`)
+/var/log/utmp           # Currently logged in users (binary — use `who`)
+/var/log/audit/audit.log # Auditd events
+```
+
+**Bash History:**
+```bash
+~/.bash_history          # Command history
+~/.zsh_history           # ZSH history
+# Note: HISTFILE, HISTSIZE, HISTFILESIZE variables control history behavior
+# Attackers often run: unset HISTFILE or export HISTSIZE=0 to suppress history
+```
+
+**Persistence Mechanisms:**
+```bash
+/etc/cron.d/             # System cron jobs
+/var/spool/cron/         # Per-user cron jobs
+/etc/crontab             # Main crontab
+/etc/init.d/             # SysV init scripts
+/etc/systemd/system/     # Systemd service units
+~/.bashrc, ~/.bash_profile, ~/.profile  # User shell init
+/etc/profile.d/          # Global shell init
+/etc/ld.so.preload       # Preloaded shared libraries (rootkit technique)
+```
+
+**Users and Groups:**
+```bash
+/etc/passwd              # User accounts
+/etc/shadow              # Password hashes
+/etc/group               # Group memberships
+/etc/sudoers             # Sudo privileges
+```
+
+**SSH Artifacts:**
+```bash
+~/.ssh/authorized_keys   # Authorized public keys (attacker adds their key for persistence)
+~/.ssh/known_hosts       # Previously connected hosts
+/var/log/auth.log        # SSH connection logs
+# Event to look for: ssh -i ~/.ssh/attacker_key user@target
+```
+
+### Linux Memory Forensics
+
+```bash
+# Acquire memory with LiME
+sudo insmod lime.ko "path=/tmp/mem.lime format=lime"
+
+# Analyze with Volatility 3
+vol -f mem.lime linux.bash         # Bash history from memory
+vol -f mem.lime linux.pslist       # Process list
+vol -f mem.lime linux.netstat      # Network connections
+vol -f mem.lime linux.lsof         # Open file descriptors
+```
+
+### Rootkit Detection
+
+Rootkits hide themselves from the OS. Comparing in-memory artifacts vs. on-disk artifacts reveals discrepancies:
+
+```bash
+# Compare /proc/net/tcp (kernel) with netstat output
+cat /proc/net/tcp
+netstat -antp
+
+# Check for LD_PRELOAD hooks
+cat /etc/ld.so.preload
+env | grep LD_PRELOAD
+
+# Scan for known rootkits
+rkhunter --check
+chkrootkit
+
+# Compare process lists
+ps aux > ps_output.txt
+cat /proc/*/status | grep -E "^(Name|Pid)" | paste - - > proc_output.txt
+# Discrepancies = hidden processes
+```
+
+---
+
+## 10. Network Forensics
+
+### Network Traffic Analysis
+
+**Key Data Sources:**
+
+| Source | Data | Value |
+|--------|------|-------|
+| Full PCAP | Complete packet capture | Highest fidelity, large volume |
+| NetFlow/IPFIX | Flow metadata (src/dst IP, port, bytes, duration) | Scalable, no payload |
+| DNS logs | All DNS queries and responses | C2 detection, domain analysis |
+| HTTP/HTTPS proxy logs | Web requests and responses | Exfiltration, C2, web-based attacks |
+| Firewall logs | Allow/deny decisions | Perimeter activity |
+| NDR (Network Detection & Response) | Behavioral anomaly detection | Threat hunting |
+
+### PCAP Analysis with Wireshark
+
+```bash
+# Capture traffic
+tcpdump -i eth0 -w capture.pcap
+
+# Common Wireshark display filters:
+ip.addr == 10.0.0.1                    # Traffic to/from specific IP
+tcp.port == 4444                       # Common Metasploit port
+http.request.method == "POST"          # HTTP POST requests
+dns.qry.name contains "evil"           # DNS queries containing string
+ssl.handshake.type == 1                # TLS Client Hello
+frame contains "password"              # Keyword search across all protocols
+tcp.flags.syn == 1 && tcp.flags.ack == 0  # SYN scan detection
+```
+
+**TShark (CLI Wireshark):**
+```bash
+# Extract HTTP objects
+tshark -r capture.pcap --export-objects http,./output/
+
+# Follow TCP stream
+tshark -r capture.pcap -q -z follow,tcp,ascii,0
+
+# Extract DNS queries
+tshark -r capture.pcap -Y "dns" -T fields -e dns.qry.name | sort | uniq -c | sort -rn
+```
+
+### Network-Based Attack Indicators
+
+**Port Scanning Signatures:**
+- SYN packets to many ports from a single source (SYN scan)
+- Abnormally high connection attempt rate
+- RST-only responses (stealth scanning)
+
+**C2 Communication Patterns:**
+- Regular "beaconing" — connections at precise intervals (e.g., every 60 seconds)
+- Small outbound packets followed by larger inbound packets (command/response)
+- HTTP requests with unusual User-Agents or to unusual domains
+- DNS tunneling — abnormally large TXT records, high query frequency to one domain
+- HTTPS to non-standard ports
+- Long-duration persistent connections
+
+**Lateral Movement Indicators:**
+- SMB connections between internal hosts
+- WMI/RPC connections between workstations
+- Pass-the-Hash patterns (NTLM authentication anomalies)
+- Kerberoasting (unusual Kerberos service ticket requests)
+- PsExec artifacts in SMB traffic
+
+**Exfiltration Indicators:**
+- Large outbound data transfers, especially outside business hours
+- Data transfers to cloud storage (Mega, Dropbox, Google Drive) from unusual sources
+- DNS exfiltration — base64-encoded data in subdomains
+- ICMP tunneling — data in ICMP payloads
+- Uncommon outbound ports (e.g., 53/UDP for DNS tunneling, 443 to unknown IPs)
+
+### Zeek (formerly Bro) for Network Forensics
+
+Zeek is a powerful network security monitoring framework that generates structured logs from PCAP or live traffic.
+
+```bash
+# Run Zeek against a PCAP
+zeek -r capture.pcap
+
+# Key generated log files:
+conn.log      # All connections (src/dst IP, port, bytes, duration, state)
+dns.log       # DNS queries and responses
+http.log      # HTTP requests and responses
+ssl.log       # TLS/SSL sessions and certificates
+files.log     # Files transferred over the network
+x509.log      # Certificate details
+smtp.log      # Email traffic
+weird.log     # Protocol anomalies
+```
+
+---
+
+## 11. Log Analysis & SIEM
+
+### Log Management Strategy
+
+**The 5 W's of Log Analysis:**
+- **Who** — source IP, username, account
+- **What** — action taken, resource accessed, command executed
+- **When** — timestamp (always normalize to UTC)
+- **Where** — source system, destination system, location
+- **Why** — sometimes derivable from context (why is a backup service querying LSASS?)
+
+### SIEM Platforms
+
+| Platform | Deployment | Notes |
+|----------|-----------|-------|
+| **Splunk** | On-prem/Cloud | Industry leader, SPL query language |
+| **Microsoft Sentinel** | Azure Cloud | Strong integration with M365/Azure |
+| **IBM QRadar** | On-prem/Cloud | Strong correlation rules |
+| **Elastic SIEM** | On-prem/Cloud | Open source stack, EQL |
+| **Chronicle (Google)** | Cloud | Petabyte-scale, UDM |
+| **Securonix** | Cloud | UEBA focus |
+
+### Splunk for DFIR
+
+```spl
+# Search for failed logons
+index=windows EventCode=4625
+| stats count by src_ip, Account_Name
+| sort -count
+
+# Identify pass-the-spray (many accounts, one source)
+index=windows EventCode=4625
+| bin _time span=5m
+| stats dc(Account_Name) as unique_accounts count by src_ip _time
+| where unique_accounts > 20
+
+# Detect new services installed
+index=windows (EventCode=7045 OR EventCode=4697)
+| table _time, host, Service_Name, Service_File_Name, Service_Account
+
+# PowerShell encoded command detection
+index=windows EventCode=4688 (CommandLine="*-enc*" OR CommandLine="*-EncodedCommand*")
+| table _time, host, Account_Name, CommandLine
+
+# Suspicious process spawning
+index=windows EventCode=4688
+| eval parent_child = ParentProcessName + " → " + NewProcessName
+| stats count by parent_child
+| sort -count
+```
+
+### KQL (Kusto Query Language) for Microsoft Sentinel
+
+```kql
+// Failed logon analysis
+SecurityEvent
+| where EventID == 4625
+| summarize FailedAttempts = count() by TargetAccount, IpAddress
+| where FailedAttempts > 10
+| order by FailedAttempts desc
+
+// Rare process execution
+DeviceProcessEvents
+| summarize count() by FileName, FolderPath
+| where count_ < 5
+| order by count_ asc
+
+// Base64 encoded PowerShell
+DeviceProcessEvents
+| where ProcessCommandLine matches regex @"(?i)(-enc|-EncodedCommand)\s+[A-Za-z0-9+/=]{20,}"
+| project Timestamp, DeviceName, AccountName, ProcessCommandLine
+
+// Lateral movement via SMB
+DeviceNetworkEvents
+| where RemotePort == 445
+| where ActionType == "ConnectionSuccess"
+| summarize count() by DeviceName, RemoteIP
+| where count_ > 20
+```
+
+---
+
+## 12. Malware Analysis Fundamentals
+
+### Analysis Environments
+
+**NEVER analyze malware on a production system or your main workstation.**
+
+- Use dedicated **malware analysis VMs** (isolated from the internet or connected through a controlled network)
+- Take a **clean snapshot** before analysis; revert after
+- Use **FlareVM** (Windows analysis environment) or **REMnux** (Linux analysis environment)
+
+### Static Analysis
+
+Analyze the file **without executing it**.
+
+**File Identification:**
+```bash
+file malware.exe                  # Identify file type
+strings malware.exe               # Extract printable strings
+xxd malware.exe | head -20        # Hex dump (check magic bytes)
+```
+
+**Hash Generation:**
+```bash
+md5sum malware.exe
+sha256sum malware.exe
+# Check hashes against VirusTotal: https://www.virustotal.com
+```
+
+**PE Analysis (Windows Executables):**
+```bash
+# PEStudio (GUI) — comprehensive PE analysis
+# PEView / PE-bear
+
+# Key sections to examine:
+# .text  — code
+# .data  — initialized data
+# .rsrc  — resources
+# .idata — import table (what API calls does it use?)
+# Suspicious: high entropy sections (packed/encrypted), unusual section names
+
+# PE imports reveal capabilities:
+# CreateRemoteThread + VirtualAllocEx + WriteProcessMemory = code injection
+# RegSetValueEx + CreateFile = persistence
+# WinInet/WinHTTP APIs = C2 communication
+# CryptEncrypt/CryptDecrypt = encryption/ransomware
+```
+
+**YARA Rules:**
+```yara
+rule SuspiciousPowerShellDownload {
+    meta:
+        description = "Detects PowerShell download cradle"
+        author = "DFIR Team"
+    strings:
+        $s1 = "DownloadString" nocase
+        $s2 = "IEX" nocase
+        $s3 = "Invoke-Expression" nocase
+        $download = /Net\.WebClient|Invoke-WebRequest|WebRequest/ nocase
+    condition:
+        ($s1 or $s2 or $s3) and $download
+}
+```
+
+### Dynamic Analysis
+
+Execute the malware in a controlled sandbox and observe behavior.
+
+**Automated Sandboxes:**
+- **Any.run** — Interactive online sandbox
+- **Cuckoo Sandbox** — Self-hosted, open source
+- **Joe Sandbox** — Commercial, comprehensive reporting
+- **VirusTotal** — Multi-AV + basic behavioral analysis
+
+**Manual Dynamic Analysis — Windows:**
+```bash
+# Process monitoring
+Process Monitor (ProcMon) — filter by process, observe all file/reg/network activity
+Process Hacker / Process Explorer — real-time process tree and memory inspection
+Autoruns — show all persistence mechanisms BEFORE and AFTER execution
+
+# Network monitoring
+Wireshark / Fakenet-NG — capture all network traffic
+INetSim — simulate internet services (DNS, HTTP) for offline analysis
+
+# API monitoring
+API Monitor — hook and log all Windows API calls
+Frida — dynamic instrumentation framework
+```
+
+**Key Questions During Dynamic Analysis:**
+- What files does it create, modify, or delete?
+- What registry keys does it create or modify?
+- What network connections does it make?
+- Does it inject into other processes?
+- Does it modify the browser? Steal credentials?
+- Does it establish persistence?
+- Does it drop additional payloads?
+
+### Code Analysis (Reverse Engineering)
+
+**Disassemblers / Decompilers:**
+- **IDA Pro** — Industry gold standard (commercial)
+- **Ghidra** — NSA's free, open-source reverse engineering tool
+- **Binary Ninja** — Modern, scriptable (commercial)
+- **Radare2** — Free, powerful CLI tool
+
+**Debuggers:**
+- **x64dbg** — Free, modern Windows debugger
+- **WinDbg** — Microsoft kernel debugger
+- **OllyDbg** — Classic Windows debugger
+
+**Common Anti-Analysis Techniques:**
+- **Packing/Encryption** — Code is encrypted and decrypted at runtime (high entropy)
+- **Anti-debugging** — Checks for debugger presence (`IsDebuggerPresent()`)
+- **Anti-VM** — Detects VMware/VirtualBox artifacts
+- **Obfuscation** — Meaningless variable names, junk code insertion
+- **Process injection** — Runs code in another process to evade detection
+- **Rootkit techniques** — Hides from OS APIs
+
+---
+
+## 13. Threat Intelligence & Attribution
+
+### Threat Intelligence Types
+
+| Type | Description | Example |
+|------|-------------|---------|
+| **Strategic** | High-level, for executives | "Nation-state X targets energy sector" |
+| **Operational** | Specific campaigns | "APT28 using spear-phishing via PDF lures" |
+| **Tactical** | TTPs of threat actors | MITRE ATT&CK techniques used |
+| **Technical** | Machine-readable IOCs | IP lists, hashes, YARA rules, Sigma rules |
+
+### MITRE ATT&CK Framework
+
+ATT&CK (Adversarial Tactics, Techniques & Common Knowledge) is a globally accessible knowledge base of adversary TTPs based on real-world observations.
+
+**Enterprise ATT&CK Tactics (The Kill Chain within ATT&CK):**
+
+1. **Reconnaissance** — Gathering information before the attack
+2. **Resource Development** — Establishing infrastructure
+3. **Initial Access** — Getting a foothold (phishing, exploit, supply chain)
+4. **Execution** — Running malicious code (PowerShell, WMI, scripts)
+5. **Persistence** — Maintaining access (registry run keys, scheduled tasks, services)
+6. **Privilege Escalation** — Gaining higher permissions
+7. **Defense Evasion** — Avoiding detection (obfuscation, timestomping, log clearing)
+8. **Credential Access** — Stealing credentials (Mimikatz, LSASS dump, Kerberoasting)
+9. **Discovery** — Mapping the environment (network scan, AD enumeration)
+10. **Lateral Movement** — Moving through the network (Pass-the-Hash, PsExec, RDP)
+11. **Collection** — Gathering target data (keylogging, screen capture, clipboard)
+12. **Command and Control** — Maintaining communication with compromised systems
+13. **Exfiltration** — Stealing data out of the environment
+14. **Impact** — Achieving final objectives (ransomware, data destruction, defacement)
+
+### Threat Intelligence Platforms & Feeds
+
+**Open Source:**
+- **MISP** — Malware Information Sharing Platform
+- **OpenCTI** — Open-source cyber threat intelligence platform
+- **AlienVault OTX** — Open Threat Exchange
+- **VirusTotal Intelligence** — IOC enrichment
+- **Shodan** — Internet-connected device search engine
+
+**Commercial:**
+- CrowdStrike Intelligence
+- Recorded Future
+- Mandiant Advantage
+- Intel 471
+
+**Frameworks:**
+- **Sigma** — Generic signature format for SIEM rules
+- **STIX/TAXII** — Structured Threat Information eXpression / Trusted Automated eXchange
+
+### Diamond Model of Intrusion Analysis
+
+The Diamond Model provides a framework for analyzing adversary operations:
+
+```
+        Adversary
+           /  \
+          /    \
+    Capability--Infrastructure
+          \    /
+           \  /
+           Victim
+```
+
+Every intrusion event has four features: **Adversary, Capability, Infrastructure, Victim**. Pivoting on any known element helps discover related activity.
+
+---
+
+## 14. Cloud Forensics
+
+### Cloud Forensics Challenges
+
+- **Shared Responsibility Model** — The cloud provider controls some layers; you control others
+- **Data Residency** — Evidence may span multiple geographic jurisdictions
+- **Ephemeral Resources** — Auto-scaling instances may be terminated before acquisition
+- **Limited Raw Access** — You can't image a hypervisor or physical server
+- **API-Driven Evidence** — Most evidence comes from logs and APIs, not disk images
+
+### AWS Forensics
+
+**Key Log Sources:**
+```
+CloudTrail — API call audit log (WHO called WHAT API, WHEN, from WHERE)
+VPC Flow Logs — Network flow data for VPCs
+S3 Access Logs — Object-level access to S3 buckets
+CloudWatch Logs — Application and system logs
+GuardDuty — AWS threat detection findings
+Config — Configuration state changes over time
+WAF Logs — Web application firewall events
+```
+
+**Critical CloudTrail Events:**
+```json
+// IAM changes (privilege escalation)
+CreateAccessKey, AttachUserPolicy, CreateLoginProfile, AddUserToGroup
+
+// Data exfiltration indicators
+GetObject (large volume from S3), GetSecretValue (Secrets Manager)
+
+// Persistence
+CreateUser, CreateRole, PutRolePolicy
+
+// Defense evasion
+StopLogging (CloudTrail), DeleteTrail, UpdateTrail, DisableKey
+```
+
+**AWS CLI Forensic Commands:**
+```bash
+# Query CloudTrail for a specific user
+aws cloudtrail lookup-events \
+  --lookup-attributes AttributeKey=Username,AttributeValue=compromised-user \
+  --start-time 2024-01-01 --end-time 2024-01-31
+
+# List recent IAM changes
+aws iam list-users
+aws iam list-access-keys --user-name <username>
+
+# Capture volatile EC2 instance data
+aws ec2 describe-instances --instance-ids i-1234567890
+# Create a forensic snapshot BEFORE terminating
+aws ec2 create-snapshot --volume-id vol-1234567890 --description "Forensic snapshot"
+```
+
+### Azure Forensics
+
+**Key Log Sources:**
+```
+Azure Activity Log — Subscription-level management operations
+Azure AD Sign-In Logs — Authentication events (success and failure)
+Azure AD Audit Logs — Changes to Azure AD (users, groups, apps)
+Microsoft 365 Unified Audit Log — M365 activity (Exchange, SharePoint, Teams)
+Defender for Cloud alerts
+NSG Flow Logs — Network security group traffic
+```
+
+**Key Azure AD Forensic Queries (via Microsoft Sentinel/KQL):**
+```kql
+// Impossible travel (logon from two geographically distant locations)
+SigninLogs
+| where TimeGenerated > ago(1d)
+| summarize Locations = make_set(Location) by UserPrincipalName
+| where array_length(Locations) > 1
+
+// Azure AD guest account creation
+AuditLogs
+| where OperationName == "Invite external user"
+| project TimeGenerated, InitiatedBy, TargetResources
+
+// Mass email download (BEC indicator)
+OfficeActivity
+| where Operation == "MailItemsAccessed"
+| summarize count() by UserId, ClientInfoString
+| where count_ > 500
+```
+
+---
+
+## 15. Threat Hunting
+
+### What is Threat Hunting?
+
+Threat hunting is the **proactive**, hypothesis-driven search for threats that have evaded automated detection. It assumes breach and looks for evidence of attacker activity that SIEM rules missed.
+
+**Reactive vs. Proactive:**
+- **Reactive IR:** Alert fires → investigate → respond
+- **Proactive Hunting:** Hypothesis → hunt → find → respond (or rule out)
+
+### The Threat Hunting Loop
+
+```
+1. Create Hypothesis (based on intelligence, ATT&CK, or intuition)
+2. Investigate (query data sources)
+3. Identify Patterns and Anomalies
+4. Validate or Disprove Hypothesis
+5. Document Findings
+6. If Found → Escalate to IR; Either way → Create Detection Rule
+7. Return to Step 1
+```
+
+### Hypothesis-Driven Hunting
+
+**Sources for hypotheses:**
+- **MITRE ATT&CK** — "Do we have evidence of technique T1053 (Scheduled Task)?"
+- **Threat Intelligence** — "APT29 uses Cobalt Strike beaconing — are any of our hosts beaconing?"
+- **Anomaly-based** — "Are there any processes running from unusual directories?"
+- **Vulnerability intelligence** — "Log4Shell was disclosed — hunt for JNDI exploitation patterns"
+
+**Example Hunt: Detecting Cobalt Strike Beaconing**
+```spl
+# Splunk — find regular outbound connections (beaconing)
+index=proxy
+| bin _time span=1h
+| stats count by _time, src_ip, dest_ip, dest_port
+| eventstats stdev(count) as stdev, avg(count) as avg by src_ip, dest_ip
+| eval deviation = abs(count - avg)
+| where deviation < stdev * 0.1    # Very regular = low deviation
+| table _time, src_ip, dest_ip, dest_port, count
+```
+
+**Example Hunt: Living off the Land (LOLBin) Abuse**
+```kql
+// Look for certutil downloading files (common LOLBin)
+DeviceProcessEvents
+| where FileName =~ "certutil.exe"
+| where ProcessCommandLine has_any ("urlcache", "decode", "encode", "-f")
+| project Timestamp, DeviceName, AccountName, ProcessCommandLine
+```
+
+### Hunting Methodologies
+
+**TTP-based Hunting:** Map to ATT&CK and hunt for specific techniques.
+
+**IOC-based Hunting:** Search for known-bad IPs, hashes, domains across all data.
+
+**Anomaly-based Hunting:** Statistical analysis to find outliers (rare processes, unusual user behavior, strange data transfers).
+
+**Entity-based Hunting:** Focus on a specific user, host, or IP and examine all activity.
+
+---
+
+## 16. DFIR Toolbox
+
+### Essential Tools by Category
+
+**Memory Forensics:**
+- Volatility 3 — Memory analysis framework
+- Rekall — Alternative memory analysis (less active development)
+- WinPmem / DumpIt / LiME — Memory acquisition
+
+**Disk Forensics:**
+- Autopsy + Sleuth Kit — Open-source GUI forensic suite
+- FTK (Forensic Toolkit) — Commercial, powerful
+- EnCase — Commercial, court-validated
+- Arsenal Image Mounter — Mount forensic images as drives
+
+**Windows Artifact Analysis:**
+- Eric Zimmermann Tools (EZ Tools) — PECmd, LECmd, MFTECmd, AppCompatCacheParser, etc.
+- RegRipper — Registry analysis
+- ShellBagsExplorer — Shellbag analysis
+- JumpList Explorer — Jumplist analysis
+- Timeline Explorer — Visualize CSV timeline data
+
+**Network Forensics:**
+- Wireshark / TShark — Packet analysis
+- Zeek (Bro) — Network security monitoring
+- NetworkMiner — PCAP analysis and file extraction
+- Suricata — IDS/IPS and PCAP analysis
+- Moloch/Arkime — Full PCAP capture and search
+
+**Malware Analysis:**
+- REMnux — Linux malware analysis distribution
+- FlareVM — Windows malware analysis environment
+- Ghidra — Reverse engineering (NSA)
+- IDA Pro — Disassembler (commercial)
+- x64dbg — Windows debugger
+- Cuckoo Sandbox / Any.run — Automated dynamic analysis
+- PEStudio — PE static analysis
+- YARA — Pattern matching
+
+**SIEM / Log Analysis:**
+- Splunk — Leader in log management
+- Elastic Stack (ELK) — Open source alternative
+- Microsoft Sentinel — Cloud-native SIEM
+- Chainsaw — Fast Windows event log hunting
+- Hayabusa — Windows threat hunting tool
+
+**Threat Intelligence:**
+- MISP — Intelligence sharing platform
+- OpenCTI — Intelligence management
+- Maltego — OSINT and graph-based analysis
+- SpiderFoot — Automated OSINT
+
+**Endpoint Detection & Response:**
+- CrowdStrike Falcon
+- Microsoft Defender for Endpoint
+- SentinelOne
+- Carbon Black
+- Velociraptor — Open-source DFIR and EDR platform
+
+**Incident Response / Case Management:**
+- Velociraptor — Remote forensic collection at scale
+- TheHive — Security incident response platform
+- Cortex — Automated analysis and response
+- Cutter — IR automation
+
+**Timeline Analysis:**
+- Plaso (log2timeline) — Automated super-timeline generation
+- Timeline Explorer (EZ Tools) — CSV-based timeline visualization
+- Timesketch — Collaborative timeline analysis
+
+---
+
+## 17. Reporting & Documentation
+
+### The Importance of Documentation
+
+In DFIR, if it wasn't documented, it didn't happen. Documentation serves multiple purposes:
+- **Legal** — Supports prosecution or litigation
+- **Technical** — Enables other analysts to continue the investigation
+- **Organizational** — Feeds lessons-learned and security improvement
+- **Regulatory** — Satisfies breach notification requirements
+
+### Types of Reports
+
+**Executive Summary (1-2 pages):**
+- Non-technical overview for leadership
+- What happened, business impact, what was done, and recommendations
+- No technical jargon — focus on risk and business terms
+
+**Technical Report (full investigation):**
+- Detailed timeline of events
+- Evidence analysis with supporting artifacts (screenshots, hashes)
+- Tools and methodologies used
+- Complete findings with conclusions
+- Detailed remediation recommendations
+
+**IOC Report:**
+- Machine-readable list of all indicators discovered
+- Formatted for ingestion into SIEM, EDR, firewalls
+- Includes context for each IOC
+
+### DFIR Report Structure
+
+```
+1. Executive Summary
+2. Incident Overview (date, scope, classification)
+3. Investigation Methodology
+4. Timeline of Events
+5. Technical Findings
+   a. Initial Access
+   b. Persistence Mechanisms
+   c. Lateral Movement
+   d. Data Accessed / Exfiltrated
+   e. Tools and Malware Used
+6. Indicators of Compromise (IOCs)
+7. Root Cause Analysis
+8. Impact Assessment
+9. Remediation Actions Taken
+10. Recommendations
+11. Appendices (raw evidence, tool outputs)
+```
+
+### Evidence Documentation Standards
+
+For every piece of evidence:
+- Case number and examiner name
+- Date and time of acquisition (UTC)
+- Device description (make, model, serial number)
+- Acquisition method and tool (with version)
+- MD5 and SHA-256 hashes (acquisition and verification)
+- Chain of custody log
+- Storage location
+
+---
+
+## 18. Legal & Regulatory Considerations
+
+### Legal Framework
+
+**Authority to Act:**
+Before conducting any investigation, confirm you have legal authority:
+- Written authorization from the data/system owner
+- Legal counsel review for cross-border investigations
+- Law enforcement coordination if criminal prosecution is desired
+
+**Privacy Laws:**
+- **GDPR (EU)** — Strict personal data protection; breach notification within 72 hours
+- **CCPA (California)** — Consumer privacy rights
+- **HIPAA (US)** — Healthcare data protection; breach notification requirements
+- **PCI-DSS** — Payment card industry security standards
+
+**Computer Fraud and Abuse Act (CFAA) — US:**
+Access without authorization is a federal crime. Even well-intentioned investigators must operate within authorized scope.
+
+### Evidence Handling for Legal Proceedings
+
+- **Write blockers** are mandatory for evidence admissibility
+- **Chain of custody** must be unbroken
+- **Forensic images** must be verified with hashes
+- **Notes** must be contemporaneous (written at the time of analysis)
+- **Expert testimony** — DFIR analysts may testify; reports must be clear and accurate
+- **Discovery rules** — All investigative materials may be subject to legal discovery
+
+### Incident Notification Requirements
+
+| Regulation | Notification Timeline | Required If |
+|-----------|----------------------|-------------|
+| GDPR | 72 hours (to authority) | Personal data of EU residents affected |
+| HIPAA | 60 days (to HHS) | PHI of US healthcare patients affected |
+| PCI-DSS | Immediately (to card brands) | Payment card data compromised |
+| SEC | 4 business days (material incidents) | Publicly traded companies |
+| State breach laws | Varies (30-90 days) | PII of state residents affected |
+
+---
+
+## 19. Career Path & Certifications
+
+### Career Progression
+
+**Entry Level (0-2 years):**
+- SOC Analyst Tier 1/2
+- Junior DFIR Analyst
+- IT Security Analyst
+
+**Mid Level (2-5 years):**
+- SOC Analyst Tier 3
+- DFIR Analyst
+- Threat Hunter
+- Malware Analyst
+
+**Senior Level (5+ years):**
+- Senior DFIR Analyst / Engineer
+- Incident Response Lead
+- Threat Intelligence Analyst
+- Principal Security Engineer
+
+**Leadership:**
+- IR Manager / Director
+- CISO
+- VP of Threat Intelligence
+
+### Key Certifications
+
+**Entry / Foundation:**
+- **CompTIA Security+** — Broad security baseline
+- **CompTIA CySA+** — Cybersecurity analyst certification
+- **eJPT** — eLearnSecurity Junior Penetration Tester (practical)
+
+**DFIR Specific:**
+- **GCFE (GIAC Certified Forensic Examiner)** — Windows forensics
+- **GCFA (GIAC Certified Forensic Analyst)** — Advanced forensics and IR
+- **GREM (GIAC Reverse Engineering Malware)** — Malware analysis
+- **GNFA (GIAC Network Forensic Analyst)** — Network forensics
+- **GCIH (GIAC Certified Incident Handler)** — Incident response
+- **GCTI (GIAC Cyber Threat Intelligence)** — Threat intelligence
+
+**Advanced / Prestigious:**
+- **OSCP (Offensive Security Certified Professional)** — Offensive skills help defenders
+- **OSED (Offensive Security Exploit Developer)** — Advanced exploit development
+- **EnCE (EnCase Certified Examiner)** — EnCase tool certification
+
+**Cloud Forensics:**
+- **AWS Certified Security Specialty**
+- **Microsoft SC-200 (Security Operations Analyst)**
+- **CCSP (Certified Cloud Security Professional)**
+
+---
+
+## 20. Labs, CTFs & Practice Resources
+
+### Practice Platforms
+
+**DFIR-Specific:**
+- **Blue Team Labs Online (BTLO)** — Free and paid DFIR challenges
+- **CyberDefenders** — Blue team CTF with pcap, memory, and log analysis challenges
+- **DFIR.training** — Resource hub with lab exercises
+- **13Cubed (YouTube)** — Windows forensics tutorials with sample images
+
+**CTF Platforms:**
+- **HackTheBox** — Includes blue team / forensics challenges
+- **TryHackMe** — Beginner-friendly, many DFIR rooms
+- **PicoCTF** — Academic-focused CTF challenges
+
+**Practice Evidence Files:**
+- **MemLabs** — Memory forensics challenge images
+- **Digital Corpora** — Repository of forensic disk images for research
+- **SANS Holiday Hack / KringleCon** — Annual CTF with forensic challenges
+
+### Key Learning Resources
+
+**Books:**
+- *The Art of Memory Forensics* — Ligh, Case, Levy, Walters (Volatility bible)
+- *Windows Forensics Analysis Toolkit* — Harlan Carvey
+- *Incident Response & Computer Forensics* — Luttgens, Pepe, Mandia
+- *The Hacker Playbook* series — Peter Kim
+- *Blue Team Handbook* — Don Murdoch
+
+**Courses:**
+- SANS FOR500 (Windows Forensic Analysis)
+- SANS FOR508 (Advanced Incident Response)
+- SANS FOR572 (Network Forensics)
+- SANS FOR610 (Malware Analysis)
+- TCM Security (Practical courses, affordable)
+- 13Cubed courses
+
+**Communities:**
+- **/r/computerforensics** — Reddit community
+- **DFIR Discord servers**
+- **@dfirscience, @iamf1sh, @thedfirreport** — Twitter/X accounts to follow
+- **The DFIR Report** — Real incident reports with TTPs
+
+---
+
+## Quick Reference: Attack Pattern Cheat Sheet
+
+### Common Attack Sequences
+
+**Ransomware:**
+```
+Phishing Email → Macro/LNK → PowerShell Cradle → Beacon/RAT →
+Credential Theft (Mimikatz) → Lateral Movement → Data Exfil → Encryption
+```
+
+**Business Email Compromise (BEC):**
+```
+Credential Phishing → M365 Logon → Inbox Rules Created →
+Email Forwarding to Attacker → Financial Fraud Requests
+```
+
+**Supply Chain Attack:**
+```
+Compromise Software Vendor → Trojanize Legitimate Update →
+Signed Binary Distributed to Customers → Backdoor Execution
+```
+
+**Insider Threat:**
+```
+Legitimate Access → Unusual Data Access Patterns →
+Large Downloads to Personal Cloud/USB → Exfiltration
+```
+
+### Top 10 Quick Wins for DFIR Readiness
+
+1. **Enable PowerShell Script Block Logging** (Event ID 4104)
+2. **Enable Process Creation Logging with Command Line** (Event ID 4688)
+3. **Deploy a SIEM** with at minimum Windows event log collection
+4. **Enable Windows Defender / EDR** on all endpoints
+5. **Implement Sysmon** for enhanced process, network, and file logging
+6. **Centralize DNS logging** — catch C2 and exfiltration via DNS
+7. **Retain logs for 12+ months** — attackers have long dwell times
+8. **Create forensic disk images** of critical servers quarterly
+9. **Test your IR plan** with a tabletop exercise annually
+10. **Subscribe to threat intelligence feeds** and act on IOCs
+
+---
+
+*Document Version: 1.0 | Classification: TLP:WHITE | Prepared for Educational Use*
+
+*Stay curious. Stay vigilant. Document everything.*
